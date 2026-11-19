@@ -1,17 +1,17 @@
 {
-  "imported_at": "2026-11-14T10:52:35.375951+00:00",
+  "imported_at": "2026-11-19T15:54:16.175448+00:00",
   "sources": {
     "slides": {
       "repository": "https://github.com/fpcourse-materials/slides",
-      "revision": "ddabcb10e0a23ebfc6fd86ce1772360ad5f2d3e0",
-      "working_tree_sha256": "c435736941a2cddde97f65b52ad031e46038aa137cf7094d78f2fdfac27f2e29",
+      "revision": "b90e638d38b66df6355b3f93fd35a233697e2803",
+      "working_tree_sha256": "7ce70b36c7688078ce2beee1cea0938271add9bf69807af77aa50000132c0f7b",
       "working_tree_modified": true
     },
     "docs": {
       "repository": "https://github.com/fpcourse-materials/docs",
       "revision": "c7d56996c8bd0add51cb15b77d9213f95d2f1053",
-      "working_tree_sha256": "ccb06b3fcb502501a2abb2e8de060f89d7de72ae134eae24c558135f618d8e9e",
-      "working_tree_modified": false
+      "working_tree_sha256": "329883f8ad1503be17e3ccb66166d5da483dc8cd748bb29213db80cc9e0fe81a",
+      "working_tree_modified": true
     }
   },
   "files": {
@@ -420,6 +420,54 @@
         "repository": "https://github.com/fpcourse-materials/slides",
         "revision": "ddabcb10e0a23ebfc6fd86ce1772360ad5f2d3e0",
         "working_tree_sha256": "c435736941a2cddde97f65b52ad031e46038aa137cf7094d78f2fdfac27f2e29",
+        "working_tree_modified": true
+      }
+    },
+    "2026/fp1/practices/p09/p09-publish.html": {
+      "source": "slides",
+      "export": "out/fp1/p09/p09-publish.html",
+      "sha256": "ea8a5ceebab9a8615a87e796632a1783f40dcf9c465105985d98c781fdd1827a",
+      "bytes": 5312005,
+      "source_version": {
+        "repository": "https://github.com/fpcourse-materials/slides",
+        "revision": "b90e638d38b66df6355b3f93fd35a233697e2803",
+        "working_tree_sha256": "7ce70b36c7688078ce2beee1cea0938271add9bf69807af77aa50000132c0f7b",
+        "working_tree_modified": true
+      }
+    },
+    "2026/fp1/practices/p09/p09-publish-pauses.html": {
+      "source": "slides",
+      "export": "out/fp1/p09/p09-publish-pauses.html",
+      "sha256": "8f5a4386b958920e04fef8e8cd6b98ce5d4ac9d66777fc40a149a27c8d8befb5",
+      "bytes": 5312128,
+      "source_version": {
+        "repository": "https://github.com/fpcourse-materials/slides",
+        "revision": "b90e638d38b66df6355b3f93fd35a233697e2803",
+        "working_tree_sha256": "7ce70b36c7688078ce2beee1cea0938271add9bf69807af77aa50000132c0f7b",
+        "working_tree_modified": true
+      }
+    },
+    "2026/fp1/practices/p09/p09-publish.pdf": {
+      "source": "slides",
+      "export": "out/fp1/p09/p09-publish.pdf",
+      "sha256": "f9c1b2e005f7fded20bda939c8b276acbc4daa6d46cae8ba3c36a91bcef5b49d",
+      "bytes": 411807,
+      "source_version": {
+        "repository": "https://github.com/fpcourse-materials/slides",
+        "revision": "b90e638d38b66df6355b3f93fd35a233697e2803",
+        "working_tree_sha256": "7ce70b36c7688078ce2beee1cea0938271add9bf69807af77aa50000132c0f7b",
+        "working_tree_modified": true
+      }
+    },
+    "2026/fp1/practices/p09/p09-paper.pdf": {
+      "source": "slides",
+      "export": "out/fp1/p09/p09-paper.pdf",
+      "sha256": "34e3d73fb2ff339e287ed89a7a5054041b36aa90a36819112f536b263bf1d95a",
+      "bytes": 78291,
+      "source_version": {
+        "repository": "https://github.com/fpcourse-materials/slides",
+        "revision": "b90e638d38b66df6355b3f93fd35a233697e2803",
+        "working_tree_sha256": "7ce70b36c7688078ce2beee1cea0938271add9bf69807af77aa50000132c0f7b",
         "working_tree_modified": true
       }
     },
