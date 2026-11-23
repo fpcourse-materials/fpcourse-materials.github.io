@@ -1,17 +1,17 @@
 {
-  "imported_at": "2026-11-19T15:54:16.175448+00:00",
+  "imported_at": "2026-11-23T16:50:56.590862+00:00",
   "sources": {
     "slides": {
       "repository": "https://github.com/fpcourse-materials/slides",
       "revision": "b90e638d38b66df6355b3f93fd35a233697e2803",
-      "working_tree_sha256": "7ce70b36c7688078ce2beee1cea0938271add9bf69807af77aa50000132c0f7b",
+      "working_tree_sha256": "cc6520069e4dec3262ccc11ce7343d7efa0d31a45b3e7fe2f7800395e8e4480b",
       "working_tree_modified": true
     },
     "docs": {
       "repository": "https://github.com/fpcourse-materials/docs",
-      "revision": "c7d56996c8bd0add51cb15b77d9213f95d2f1053",
-      "working_tree_sha256": "329883f8ad1503be17e3ccb66166d5da483dc8cd748bb29213db80cc9e0fe81a",
-      "working_tree_modified": true
+      "revision": "e179336589c73404a2012a249b212b8255563391",
+      "working_tree_sha256": "cb6dd7b5a9fb24e74b2e1d4e78b9fb8bc8f7f2c80c80a22b362ae2971199d43e",
+      "working_tree_modified": false
     }
   },
   "files": {
@@ -579,15 +579,15 @@
         "working_tree_modified": true
       }
     },
-    "2026/fp2/notes/fp2-ch1-4.4.pdf": {
+    "2026/fp2/notes/fp2-ch1-5.pdf": {
       "source": "docs",
-      "export": "fp2-ch1-4.4.pdf",
-      "sha256": "f2f5c3884ba34d05afde792e1c514210f0f8b64ffb898a2bc8c2bac91931060f",
-      "bytes": 1355299,
+      "export": "fp2-ch1-5.pdf",
+      "sha256": "3075c7abd26736e81712d79d1ddd7927b52ceaa2ec6c862a0ae610bb910413fd",
+      "bytes": 1541208,
       "source_version": {
         "repository": "https://github.com/fpcourse-materials/docs",
-        "revision": "c7d56996c8bd0add51cb15b77d9213f95d2f1053",
-        "working_tree_sha256": "ccb06b3fcb502501a2abb2e8de060f89d7de72ae134eae24c558135f618d8e9e",
+        "revision": "e179336589c73404a2012a249b212b8255563391",
+        "working_tree_sha256": "cb6dd7b5a9fb24e74b2e1d4e78b9fb8bc8f7f2c80c80a22b362ae2971199d43e",
         "working_tree_modified": false
       }
     }
