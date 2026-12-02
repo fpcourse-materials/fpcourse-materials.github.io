@@ -18,7 +18,8 @@
     {"id":"p10","course":"fp1","kind":"practices","title":"Монады","description":"Чистые вычисления и эффекты, связывание через (>>=), обработка ошибок с Either, перебор результатов в списках и работа с консолью в do-нотации.","prerequisites":"Классы типов, аппликативные функторы и парсер-комбинаторы из практик 6, 8 и 9.","formats":["publish.html","publish-pauses.html","publish.pdf","paper.pdf"],"homework":"10"},
     {"id":"l01","course":"fp2","kind":"lectures","title":"Введение и воспоминания о ФП","description":"Обзор курса, термы и типы, функции, данные, классы типов и монады в Haskell.","prerequisites":"Базовый курс функционального программирования и Haskell.","formats":["publish.html","publish-pauses.html","publish.pdf"],"homework":"01"},
     {"id":"l02","course":"fp2","kind":"lectures","title":"Параметрический полиморфизм","description":"Полиморфные функции, параметричность и представление обобщённого кода.","prerequisites":"Типы, функции и повторение из лекции 1.","formats":["publish.html","publish-pauses.html","publish.pdf"],"homework":"02"},
-    {"id":"l03","course":"fp2","kind":"lectures","title":"Специальный (ad-hoc) полиморфизм","description":"Классы типов и словари, вывод инстансов, дефункционализация, семейства типов, коерции и роли.","prerequisites":"Параметрический полиморфизм и вычисления на типах из лекции 2.","formats":["publish.html","publish-pauses.html","publish.pdf"],"homework":"03"}
+    {"id":"l03","course":"fp2","kind":"lectures","title":"Специальный (ad-hoc) полиморфизм","description":"Классы типов и словари, вывод инстансов, дефункционализация, семейства типов, коерции и роли.","prerequisites":"Параметрический полиморфизм и вычисления на типах из лекции 2.","formats":["publish.html","publish-pauses.html","publish.pdf"],"homework":"03"},
+    {"id":"l06","course":"fp2","kind":"lectures","title":"Продолжения","description":"Интерпретаторы в CPS, стек фреймов, захват продолжения, управляющие эффекты и реализация генераторов.","prerequisites":"Рекурсивные интерпретаторы выражений и монады в Haskell.","formats":["publish.html","publish-pauses.html","publish.pdf"],"homework":"06"}
   ],
   "homework": [
     {"id":"01","course":"fp1","title":"Программирование в λ-исчислении","url":"https://github.com/fpcourse-students/fp-2026-01"},
@@ -33,9 +34,10 @@
     {"id":"10","course":"fp1","title":"Монады","url":"https://github.com/fpcourse-students/fp-2026-10","visibility":"public"},
     {"id":"01","course":"fp2","title":"Вспоминаем Haskell и интерпретаторы","url":"https://github.com/fpcourse-students/fp2-2026-01"},
     {"id":"02","course":"fp2","title":"Параметрический полиморфизм","url":"https://github.com/fpcourse-students/fp2-2026-02"},
-    {"id":"03","course":"fp2","title":"Специальный (ad-hoc) полиморфизм","url":"https://github.com/fpcourse-students/03-ad-hoc"}
+    {"id":"03","course":"fp2","title":"Специальный (ad-hoc) полиморфизм","url":"https://github.com/fpcourse-students/03-ad-hoc"},
+    {"id":"06","course":"fp2","title":"Продолжения","url":"https://github.com/fpcourse-students/fp2-2026-06","visibility":"public"}
   ],
   "notes": [
-    {"file":"fp2-ch1-5.pdf","title":"Конспект: главы 1–5","description":"Введение, параметрический и специальный полиморфизм, представления типов данных и интерпретаторы: связывания, tagless final и expression problem."}
+    {"file":"fp2-ch1-6.pdf","title":"Конспект: главы 1–6","description":"Введение, полиморфизм, типы данных, интерпретаторы и продолжения. Шестая глава охватывает CPS, разграниченные продолжения, эффекты и генераторы."}
   ]
 }
