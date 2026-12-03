@@ -1209,14 +1209,14 @@ margin-right: 0; }
 <div class="letuchka">
 <p><strong>Летучка 11</strong> · 7 минут · без конспектов · Имя и фамилия ____________________</p>
 <ol type="1">
-<li>Какую пару вернёт <code>do { x &lt;- (&quot;L&quot;, 2); y &lt;- (&quot;R&quot;, 3); pure (x + y) }</code>? ________________</li>
-<li>Запишите <code>readInt &gt;&gt;= \n -&gt; writeInt (n + 1)</code> через <code>do</code>. ______________________________________</li>
+<li>Какую пару вернёт <code>liftA2 (+) (&quot;L&quot;, 2) (&quot;R&quot;, 3)</code>? ________________</li>
+<li>Запишите без <code>do</code> выражение <code>do { n &lt;- readInt; writeInt (n + 1) }</code>. ______________________________________</li>
 <li>Как называется преобразование функции типа <code>(a, b) -&gt; c</code> в функцию типа <code>a -&gt; b -&gt; c</code>? ________________</li>
 </ol>
 <div id="quiz-examples" class="columns">
 <div class="column" style="width:50%;">
 <ol start="4" type="1">
-<li><p>В каком фрагменте второй запрос можно задать, ещё не зная результата первого? ___</p>
+<li><p>Какой фрагмент можно переписать одним вызовом <code>liftA2 (+)</code>? ___</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb1-1"><a href aria-hidden="true" tabindex="-1"></a><span class="co">-- А                  -- Б</span></span>
 <span id="cb1-2"><a href aria-hidden="true" tabindex="-1"></a><span class="kw">do</span>                    <span class="kw">do</span></span>
 <span id="cb1-3"><a href aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> price apple      x <span class="ot">&lt;-</span> price apple</span>
