@@ -254,6 +254,8 @@ def prepare(data):
         body = f'[ФП {lesson["course"][-1]} · осень 2026](../../index.qmd)\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>\n\n## Перед занятием\n\n{lesson["prerequisites"]}\n\n## Самостоятельная работа\n\nОткройте версию «По шагам» и попробуйте ответить на вопрос или решить задачу до следующего клика. Обычная версия слайдов и PDF подходят для повторения.'
         if "paper.pdf" in lesson["formats"]:
             body += "\n\nЛисток упражнений — один двусторонний лист A4 с условиями и местом для записей."
+            if lesson.get("worksheet_note"):
+                body += " " + lesson["worksheet_note"]
         if hw:
             body += "\n\nУсловия домашнего задания и инструкции по работе находятся в README по кнопке «Домашнее задание»."
             if hw.get("visibility") == "private":
