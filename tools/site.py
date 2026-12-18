@@ -15,8 +15,8 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-FORMATS = {"publish.html": "Слайды", "publish-pauses.html": "По шагам", "publish.pdf": "Слайды в PDF", "paper.pdf": "Листок упражнений"}
-KINDS = {"practices": "Практики", "lectures": "Лекции"}
+FORMATS = {"publish.html": "Слайды", "publish-pauses.html": "По шагам", "publish.pdf": "PDF", "paper.pdf": "Листок упражнений"}
+KINDS = {"practices", "lectures"}
 
 
 def catalog():
@@ -211,58 +211,62 @@ def sync_catalog(data):
     print(f"Synchronized catalog: {len(records)} selected exports")
 
 
-def write_page(project, path, title, body, toc=True):
-    target = project / path
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(f'---\ntitle: {json.dumps(title, ensure_ascii=False)}\ntoc: {str(toc).lower()}\n---\n\n{body.strip()}\n')
-
-
 def lesson_path(lesson, year):
     return f'{year}/{lesson["course"]}/{lesson["kind"]}/{lesson["id"]}'
 
 
-def lecture_link(lesson, path):
-    if lesson["kind"] == "practices":
-        href = lesson["lecture"]["url"]
-        label = "Слайды лекции (PDF)"
-    elif lesson["kind"] == "lectures":
-        href = f'{path}/{lesson["id"]}-publish.html'
-        label = "Слайды лекции"
-    else:
-        return ""
-    title = escape(lesson.get("lecture", lesson)["title"])
-    return f'<a class="lecture-link no-external" href="{escape(href)}" aria-label="{label} — {title}">{label}</a>'
+def link(url, label, kind=""):
+    classes = "no-external" + (f" {kind}" if kind else "")
+    return f'<a class="{classes}" href="{escape(url)}">{escape(label)}</a>'
 
 
-def recording_links(lesson):
-    return "\n".join(
-        f'<a class="recording-link no-external" href="{escape(video["url"])}" aria-label="{escape(video["label"])} — {escape(lesson["title"])}">{escape(video["label"])}</a>'
-        for video in lesson.get("recordings", [])
-    )
+def resource_group(heading, items, notes=""):
+    rows = "\n".join(f"<li>{item}</li>" for item in items)
+    return f'<div class="resource-group"><h3>{heading}</h3>\n<ul>\n{rows}\n</ul>{notes}</div>'
 
 
-def list_lessons(lessons):
-    items = []
-    for lesson in lessons:
-        path = f'{lesson["kind"]}/{lesson["id"]}'
-        label = f'{lesson["id"].upper()} · {lesson["title"]}'
-        items.append(f'<li><a href="{path}/"><span>{escape(label)}</span><small>{escape(lesson["description"])}</small></a></li>')
-    return '<ul class="lesson-list">\n' + "\n".join(items) + "\n</ul>"
+def topic_section(lesson, homework):
+    key = lesson["id"]
+    number = int(key[1:])
+    groups = []
+    if lecture := lesson.get("lecture"):
+        items = [link(lecture["url"], f'{lecture["title"]} (PDF)', "lecture-link")]
+        for field, label in [("code", "Код со слайдов (.hs)"), ("text", "Текст лекции (PDF)")]:
+            if field in lecture:
+                items.append(link(lecture[field], label))
+        groups.append(resource_group("Лекция", items))
+
+    prefix = f'{lesson["kind"]}/{key}/{key}-'
+    slides = []
+    for fmt in lesson["formats"]:
+        if fmt != "paper.pdf":
+            kind = "lecture-link" if not lecture and fmt == "publish.html" else ""
+            slides.append(link(prefix + fmt, FORMATS[fmt], kind))
+    items = ['<span class="formats">' + " · ".join(slides) + "</span>"]
+    items.extend(link(video["url"], video["label"], "recording-link") for video in lesson.get("recordings", []))
+    if "paper.pdf" in lesson["formats"]:
+        items.append(link(prefix + "paper.pdf", FORMATS["paper.pdf"]))
+    if homework:
+        items.append(link(homework["url"], "Домашнее задание", "homework-link"))
+    notes = "".join(f'<p class="topic-note">{escape(lesson[k])}</p>'
+                    for k in ("recording_note", "worksheet_note") if lesson.get(k))
+    groups.append(resource_group("Практика" if lecture else "Лекция", items, notes))
+    return (f'## Тема {number}. {lesson["title"]} {{#{key} .course-topic}}\n\n'
+            f'{lesson["description"]}\n\n'
+            '```{=html}\n'
+            f'<div class="topic-resources">{" ".join(groups)}</div>\n'
+            '<a class="to-topics no-external" href="#topics">↑ К темам</a>\n'
+            '```')
 
 
-def lesson_navigation(lesson, lessons):
-    siblings = [item for item in lessons if item["course"] == lesson["course"] and item["kind"] == lesson["kind"]]
-    position = siblings.index(lesson)
-    index_label = "Все практики" if lesson["kind"] == "practices" else "Все лекции"
-    links = []
-    if position:
-        prev = siblings[position - 1]
-        links.append(f'<a class="prev-lesson" rel="prev" href="../{prev["id"]}/" title="{escape(prev["title"])}">← Предыдущее<span> занятие</span></a>')
-    links.append(f'<a class="all-lessons" href="../../">{index_label}</a>')
-    if position + 1 < len(siblings):
-        following = siblings[position + 1]
-        links.append(f'<a class="next-lesson" rel="next" href="../{following["id"]}/" title="{escape(following["title"])}">Следующее<span> занятие</span> →</a>')
-    return '<nav class="lesson-nav" aria-label="Навигация по занятиям">' + "".join(links) + "</nav>"
+def write_redirect(project, year, lesson):
+    # Preserve links shared before topics were moved onto the course page.
+    target = project / lesson_path(lesson, year) / "index.html"
+    href = "../../#" + lesson["id"]
+    title = escape(lesson["title"])
+    target.write_text(f'<!doctype html><html lang="ru"><meta charset="utf-8">'
+                      f'<meta http-equiv="refresh" content="0;url={href}">'
+                      f'<title>{title}</title><a href="{href}">{title}</a></html>\n')
 
 
 def fp1_services(year):
@@ -296,64 +300,29 @@ def prepare(data):
         shutil.copyfile(ROOT / name, project / name)
     shutil.copytree(ROOT / "materials", project, dirs_exist_ok=True)
     homework = {(item["course"], item["id"]): item for item in data["homework"]}
-    for lesson in data["lessons"]:
-        path = lesson_path(lesson, data["year"])
-        label = "Практика" if lesson["kind"] == "practices" else "Лекция"
-        title = f'{label} {int(lesson["id"][1:])}. {lesson["title"]}'
-        labels = FORMATS.copy()
-        if lesson["kind"] == "practices":
-            labels["publish.html"] = "Слайды практики"
-            labels["publish.pdf"] = "Практика в PDF"
-        buttons = "\n".join(
-            lecture_link(lesson, "/" + path) if fmt == "publish.html" and lesson["kind"] == "lectures"
-            else f'<a class="no-external" href="/{path}/{lesson["id"]}-{fmt}">{labels[fmt]}</a>'
-            for fmt in lesson["formats"]
-        )
-        if lesson.get("recordings"):
-            buttons += "\n" + recording_links(lesson)
-        hw = homework.get((lesson["course"], lesson.get("homework")))
-        if hw:
-            buttons += f'\n<a href="{escape(hw["url"], quote=True)}">Домашнее задание</a>'
-        body = lesson_navigation(lesson, data["lessons"])
-        body += f'\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>'
-        if note := lesson.get("recording_note"):
-            body += f"\n\n{note}"
-        if lecture := lesson.get("lecture"):
-            resources = [lecture_link(lesson, "/" + path)]
-            for field, name in [("code", "Код со слайдов (.hs)"), ("text", "Текст лекции (PDF)")]:
-                if field in lecture:
-                    resources.append(f'<a href="{escape(lecture[field])}">{name}</a>')
-            body += f'\n\n## Лекция {int(lesson["id"][1:])}. {lecture["title"]}\n\nДенис Николаевич Москвин\n\n<div class="material-links">\n' + "\n".join(resources) + "\n</div>"
-        body += f'\n\n## Перед занятием\n\n{lesson["prerequisites"]}'
-        if "publish-pauses.html" in lesson["formats"]:
-            body += "\n\n## Самостоятельная работа\n\nОткройте версию «По шагам» и попробуйте ответить на вопрос или решить задачу до следующего клика. Обычная версия слайдов и PDF подходят для повторения."
-        if "paper.pdf" in lesson["formats"]:
-            body += "\n\nЛисток упражнений — один двусторонний лист A4 с условиями и местом для записей."
-            if lesson.get("worksheet_note"):
-                body += " " + lesson["worksheet_note"]
-        if hw:
-            body += "\n\nВ README домашнего задания описано, как настроить окружение и запустить проверку."
-            if hw.get("visibility") == "private":
-                body += " Для этого задания нужен доступ к закрытому репозиторию курса в GitHub."
-        write_page(project, path + "/index.qmd", title, body)
-    for course in ["fp1", "fp2"]:
-        selected = [x for x in data["lessons"] if x["course"] == course]
-        body = ""
+    year = data["year"]
+    for course in ("fp1", "fp2"):
+        lessons = [lesson for lesson in data["lessons"] if lesson["course"] == course]
+        resources = fp1_services(year) if course == "fp1" else {}
+        resources["Все записи"] = data["recording_folders"][course]
         if course == "fp1":
-            services = " ".join(f'[{label}]({url})' for label, url in fp1_services(data["year"]).items())
-            body += f'::: {{.material-links .course-services}}\n{services}\n:::\n\n'
-        topic = "практику" if course == "fp1" else "лекцию"
-        body += f"Выберите {topic}, чтобы открыть слайды, запись и задания."
-        body += f'\n\n[Все записи курса на Google Диске]({data["recording_folders"][course]})'
+            resources["Вопросы к экзамену (PDF)"] = "https://cs-uni.ru/images/7/74/QExamITMO2026.pdf"
+        else:
+            for note in data["notes"]:
+                resources[note["title"] + " (PDF)"] = "notes/" + note["file"]
+        services = "".join(f'<li>{link(url, name)}</li>' for name, url in resources.items())
+        contents = "".join(f'<li>{link("#" + lesson["id"], lesson["title"])}</li>' for lesson in lessons)
+        blocks = [f'---\ntitle: "ФП {course[-1]} · осень {year}"\ntoc-title: Темы\ntoc-depth: 2\n---',
+                  '```{=html}\n'
+                  f'<ul class="course-services">{services}</ul>\n'
+                  f'<details id="topics"><summary>Темы курса</summary><ol>{contents}</ol></details>\n'
+                  '```']
         if course == "fp1":
-            body += " · [Вопросы к экзамену (PDF)](https://cs-uni.ru/images/7/74/QExamITMO2026.pdf)"
-        for kind, title in KINDS.items():
-            group = [x for x in selected if x["kind"] == kind]
-            if group:
-                body += f"\n\n## {title}\n\n" + list_lessons(group)
-        if course == "fp2" and data["notes"]:
-            body += "\n\n## Конспект\n\n" + "\n".join(f'- [{item["title"]}](/{data["year"]}/fp2/notes/{item["file"]}) — {item["description"]}' for item in data["notes"])
-        write_page(project, f'{data["year"]}/{course}/index.qmd', f'ФП {course[-1]} · осень {data["year"]}', body)
+            blocks.append("Лекции читает Денис Николаевич Москвин.")
+        for lesson in lessons:
+            write_redirect(project, year, lesson)
+            blocks.append(topic_section(lesson, homework.get((course, lesson.get("homework")))))
+        (project / year / course / "index.qmd").write_text("\n\n".join(blocks) + "\n")
     print(f"Prepared {len(list(project.rglob('*.qmd')))} pages")
 
 
@@ -430,21 +399,21 @@ def check_live(data):
     required = {f'{data["year"]}/{course}/': {url} for course, url in data["recording_folders"].items()}
     required[fp1].update(services)
     forbidden = {"": services, f'{data["year"]}/fp2/': services.copy(), fp1: set()}
-    previous = {}
+    homework = {(item["course"], item["id"]): item["url"] for item in data["homework"]}
     for lesson in data["lessons"]:
         course = f'{data["year"]}/{lesson["course"]}/'
         path = lesson_path(lesson, data["year"]) + "/"
         pages[course] = f'ФП {lesson["course"][-1]}'
         pages[path] = lesson["title"]
-        href = lesson["lecture"]["url"] if "lecture" in lesson else base + path + lesson["id"] + "-publish.html"
-        required[path] = {href} | {video["url"] for video in lesson.get("recordings", [])}
-        forbidden[course].update(required[path])
-        required[course].add(base + path)
-        required[path].add(base + course)
-        if course in previous:
-            required[path].add(base + previous[course])
-            required[previous[course]].add(base + path)
-        previous[course] = path
+        anchor = base + course + "#" + lesson["id"]
+        required[path] = {anchor}
+        required[course].add(anchor)
+        required[course].update(base + path + lesson["id"] + "-" + fmt for fmt in lesson["formats"])
+        required[course].update(video["url"] for video in lesson.get("recordings", []))
+        if lesson.get("homework"):
+            required[course].add(homework[lesson["course"], lesson["homework"]])
+        lecture = lesson.get("lecture", {})
+        required[course].update(lecture[k] for k in ("url", "code", "text") if k in lecture)
     for path, expected in pages.items():
         with urlopen(base + path, timeout=30) as response:
             body = response.read().decode()
@@ -461,7 +430,8 @@ def check_live(data):
     with urlopen(base + "search.json", timeout=30) as response:
         index = json.load(response)
         for lesson in data["lessons"]:
-            if not any(lesson["title"] in item.get("title", "") for item in index):
+            target = f'{data["year"]}/{lesson["course"]}/index.html#{lesson["id"]}'
+            if not any(item["href"] == target and lesson["title"] in item.get("section", "") for item in index):
                 raise ValueError(f'Deployed search index lacks {lesson["id"]}')
     with urlopen(base + "publication.json", timeout=30) as response:
         if json.load(response)["files"] != provenance["files"]:

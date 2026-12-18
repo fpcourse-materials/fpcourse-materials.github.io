@@ -2,13 +2,13 @@
 
 Organization website: https://fpcourse-materials.github.io/. The portal uses Quarto and GitHub Pages, with Russian course pages, full-text search of the portal, and downloadable teaching materials.
 
-URLs start with the year and course, e.g. `/2026/fp1/` and `/2026/fp2/`. Lesson pages and downloads share a directory, for example `/2026/fp1/practices/p04/` and `/2026/fp1/practices/p04/p04-publish.pdf`. The current publication includes FP1 practices P1–P13, FP2 lectures L1–L7, and chapters 1–6 of the student FP2 notes. The 2025 archive, the S1 reference sheet and later chapters of the FP2 notes are excluded.
+URLs start with the year and course, e.g. `/2026/fp1/` and `/2026/fp2/`. Each course has one page with a section for every topic. For example, `/2026/fp1/practices/p04/` redirects to `/2026/fp1/#p04`. Slide and PDF addresses such as `/2026/fp1/practices/p04/p04-publish.pdf` remain stable. The current publication includes FP1 practices P1–P13, FP2 lectures L1–L7, and chapters 1–6 of the student FP2 notes. The 2025 archive, the S1 reference sheet and later chapters of the FP2 notes are excluded.
 
-Only the FP1 index links to the semester wiki and CarrotCake. Each row in a course index opens one topic page with all its materials. Navigation buttons follow catalog order within the course and return to the course index. FP1 uses the original lecture PDF URLs from the wiki, with optional code and lecture text links on each topic page. FP2 uses the local HTML presentations. To inspect the titles and properties of locally downloaded wiki PDFs, run `make lecture-check LECTURES=out/wiki`. These copies stay outside the published site.
+Only the FP1 page links to the semester wiki and CarrotCake. The desktop table of contents and the collapsible mobile topic list follow catalog order. FP1 groups the original lecture PDFs, code and lecture texts from the wiki separately from the practice materials. FP2 uses the local HTML presentations. To inspect the titles and properties of locally downloaded wiki PDFs, run `make lecture-check LECTURES=out/wiki`. These copies stay outside the published site.
 
-Course indexes link to the shared Google Drive folders in `recording_folders`. Each lesson lists its `recordings` in viewing order, or has a `recording_note` if no playable video exists. Prefer the merged board and screen recording. When separate camera angles are available, use the version showing the slides with the classroom inset. Preserve both parts of a split session. For a recording covering two topics, link the second topic at the start of its segment using `?t=SECONDS`. The site stores links only.
+Course pages link to the shared Google Drive folders in `recording_folders`. Each lesson lists its `recordings` in viewing order, or has a `recording_note` if no playable video exists. Prefer the merged board and screen recording. When separate camera angles are available, use the version showing the slides with the classroom inset. Preserve both parts of a split session. For a recording covering two topics, link the second topic at the start of its segment using `?t=SECONDS`. The site stores links only.
 
-Topic pages have a homework button next to their slide and PDF buttons when a student template is configured in the catalog. Homework IDs are scoped by course, so FP1 and FP2 assignments with the same number remain distinct. P1–P13 and L1–L6 link to public student templates.
+Topics include a homework link alongside the slides and recordings when a student template is configured in the catalog. Homework IDs are scoped by course, so FP1 and FP2 assignments with the same number remain distinct. P1–P13 and L1–L6 link to public student templates.
 
 ## Build and preview
 
@@ -19,7 +19,7 @@ make build check
 make preview
 ```
 
-The complete publication is in `out/site/`. `make screenshots` checks desktop and mobile pages using the existing slides repository's Playwright and system Chromium; override `SLIDES` and `CHROME` when needed. Generated slides and PDFs are linked resources; portal search indexes the course descriptions, topics, and homework pages, not the full contents of those files.
+The complete publication is in `out/site/`. `make screenshots` checks desktop and mobile pages using the existing slides repository's Playwright and system Chromium; override `SLIDES` and `CHROME` when needed. Generated slides and PDFs are linked resources; portal search indexes the course descriptions, topics, and resource labels, not the full contents of those files.
 
 After deployment, `make live-check` verifies the public portal and search index, compares representative downloads and every export of the latest FP1 practice against their recorded checksums, and confirms withdrawn materials return HTTP 404.
 
