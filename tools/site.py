@@ -46,6 +46,8 @@ def catalog():
             lecture = lesson["lecture"]
             if not lecture["title"] or not re.fullmatch(r"https://cs-uni\.ru/images/[\w/]+\.pdf", lecture["url"]):
                 raise ValueError(f"Invalid lecture for {key}")
+            if not re.fullmatch(r"https://www\.youtube\.com/watch\?v=[\w-]{11}&list=[\w-]+", lecture["recording"]):
+                raise ValueError(f"Invalid lecture recording for {key}")
     for item in data["notes"]:
         for filename in item.get("files", [item.get("file")]):
             if not filename or Path(filename).name != filename or not filename.endswith(".pdf"):
@@ -231,6 +233,7 @@ def topic_section(lesson, homework):
     groups = []
     if lecture := lesson.get("lecture"):
         items = [link(lecture["url"], f'{lecture["title"]} (PDF)', "lecture-link")]
+        items.append(link(lecture["recording"], "Запись лекции (YouTube, 2022)", "lecture-recording"))
         for field, label in [("code", "Код со слайдов (.hs)"), ("text", "Текст лекции (PDF)")]:
             if field in lecture:
                 items.append(link(lecture[field], label))
@@ -413,7 +416,7 @@ def check_live(data):
         if lesson.get("homework"):
             required[course].add(homework[lesson["course"], lesson["homework"]])
         lecture = lesson.get("lecture", {})
-        required[course].update(lecture[k] for k in ("url", "code", "text") if k in lecture)
+        required[course].update(lecture[k] for k in ("url", "recording", "code", "text") if k in lecture)
     for path, expected in pages.items():
         with urlopen(base + path, timeout=30) as response:
             body = response.read().decode()

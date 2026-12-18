@@ -6,7 +6,9 @@ URLs start with the year and course, e.g. `/2026/fp1/` and `/2026/fp2/`. Each co
 
 Only the FP1 page links to the semester wiki and CarrotCake. The desktop table of contents and the collapsible mobile topic list follow catalog order. FP1 groups the original lecture PDFs, code and lecture texts from the wiki separately from the practice materials. FP2 uses the local HTML presentations. To inspect the titles and properties of locally downloaded wiki PDFs, run `make lecture-check LECTURES=out/wiki`. These copies stay outside the published site.
 
-Course pages link to the shared Google Drive folders in `recording_folders`. Each lesson lists its `recordings` in viewing order, or has a `recording_note` if no playable video exists. Prefer the merged board and screen recording. When separate camera angles are available, use the version showing the slides with the classroom inset. Preserve both parts of a split session. For a recording covering two topics, link the second topic at the start of its segment using `?t=SECONDS`. The site stores links only.
+Each FP1 topic links to the corresponding spring 2022 CS Center video in `lecture.recording`. Keep the playlist parameter in the YouTube URL so viewers can continue to the next lecture.
+
+Course pages link to the shared Google Drive folders in `recording_folders`. Each 2026 lesson lists its `recordings` in viewing order, or has a `recording_note` if no playable video exists. Prefer the merged board and screen recording. When separate camera angles are available, use the version showing the slides with the classroom inset. Preserve both parts of a split session. For a recording covering two topics, link the second topic at the start of its segment using `?t=SECONDS`. The site stores links only.
 
 Topics include a homework link alongside the slides and recordings when a student template is configured in the catalog. Homework IDs are scoped by course, so FP1 and FP2 assignments with the same number remain distinct. P1–P13 and L1–L6 link to public student templates.
 

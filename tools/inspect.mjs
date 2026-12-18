@@ -74,6 +74,8 @@ try {
     const section = deck.locator('section#' + lesson.id);
     const headings = await section.locator('h3').allTextContents();
     if (headings.join() !== (lesson.lecture ? 'Лекция,Практика' : 'Лекция')) errors.push(`${lesson.id}: incorrect resource groups`);
+    const videos = await section.locator('.resource-group').first().locator('a.lecture-recording').evaluateAll(links => links.map(a => a.href));
+    if (videos.join() !== (lesson.lecture?.recording ?? '')) errors.push(`${lesson.id}: incorrect lecture recording`);
     const actual = await section.locator('a.recording-link').evaluateAll(links => links.map(a => [a.textContent, a.href]));
     const expected = (lesson.recordings || []).map(video => [video.label, video.url]);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) errors.push(`${lesson.id}: incorrect recording links or order`);
