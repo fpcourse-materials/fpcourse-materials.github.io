@@ -10,13 +10,13 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 FORMATS = {"publish.html": "Слайды", "publish-pauses.html": "По шагам", "publish.pdf": "Слайды в PDF", "paper.pdf": "Листок упражнений"}
-KINDS = {"practices": "Практики", "lectures": "Лекции", "sessions": "Справочники"}
+KINDS = {"practices": "Практики", "lectures": "Лекции"}
 
 
 def catalog():
@@ -31,13 +31,13 @@ def catalog():
     seen = set()
     for lesson in data["lessons"]:
         key = (lesson["course"], lesson["id"])
-        if key in seen or lesson["course"] not in {"fp1", "fp2"} or lesson["kind"] not in KINDS or not re.fullmatch(r"[pls]\d{2}", lesson["id"]):
+        if key in seen or lesson["course"] not in {"fp1", "fp2"} or lesson["kind"] not in KINDS or not re.fullmatch(r"[pl]\d{2}", lesson["id"]):
             raise ValueError(f"Invalid or duplicate lesson: {key}")
         seen.add(key)
         if not lesson["formats"] or set(lesson["formats"]) - FORMATS.keys():
             raise ValueError(f"Invalid publication formats: {key}")
         recordings = lesson.get("recordings", [])
-        if lesson["kind"] != "sessions" and bool(recordings) == bool(lesson.get("recording_note")):
+        if bool(recordings) == bool(lesson.get("recording_note")):
             raise ValueError(f"Provide either recordings or an availability note for {key}")
         for video in recordings:
             if not video["label"] or not re.fullmatch(r"https://drive\.google\.com/file/d/[\w-]+/view(?:\?t=\d+)?", video["url"]):
@@ -246,10 +246,28 @@ def list_lessons(lessons):
     for lesson in lessons:
         path = f'{lesson["kind"]}/{lesson["id"]}'
         label = f'{lesson["id"].upper()} · {lesson["title"]}'
-        links = lecture_link(lesson, path) + recording_links(lesson)
-        actions = f'<div class="lesson-actions">{links}</div>' if links else ""
-        items.append(f'<li><a href="{path}/">{escape(label)}</a><small>{escape(lesson["description"])}</small>{actions}</li>')
+        items.append(f'<li><a href="{path}/"><span>{escape(label)}</span><small>{escape(lesson["description"])}</small></a></li>')
     return '<ul class="lesson-list">\n' + "\n".join(items) + "\n</ul>"
+
+
+def lesson_navigation(lesson, lessons):
+    siblings = [item for item in lessons if item["course"] == lesson["course"] and item["kind"] == lesson["kind"]]
+    position = siblings.index(lesson)
+    index_label = "Все практики" if lesson["kind"] == "practices" else "Все лекции"
+    links = []
+    if position:
+        prev = siblings[position - 1]
+        links.append(f'<a class="prev-lesson" rel="prev" href="../{prev["id"]}/" title="{escape(prev["title"])}">← Предыдущее<span> занятие</span></a>')
+    links.append(f'<a class="all-lessons" href="../../">{index_label}</a>')
+    if position + 1 < len(siblings):
+        following = siblings[position + 1]
+        links.append(f'<a class="next-lesson" rel="next" href="../{following["id"]}/" title="{escape(following["title"])}">Следующее<span> занятие</span> →</a>')
+    return '<nav class="lesson-nav" aria-label="Навигация по занятиям">' + "".join(links) + "</nav>"
+
+
+def fp1_services(year):
+    return {"Вики курса": "https://cs-uni.ru/index.php?title=" + quote(f"ФП_5SE_осень_{year}"),
+            "Узнать свои баллы": "https://students.carrotcake.ru/"}
 
 
 def integrity(data):
@@ -280,7 +298,7 @@ def prepare(data):
     homework = {(item["course"], item["id"]): item for item in data["homework"]}
     for lesson in data["lessons"]:
         path = lesson_path(lesson, data["year"])
-        label = "Практика" if lesson["kind"] == "practices" else "Лекция" if lesson["kind"] == "lectures" else "Справочник"
+        label = "Практика" if lesson["kind"] == "practices" else "Лекция"
         title = f'{label} {int(lesson["id"][1:])}. {lesson["title"]}'
         labels = FORMATS.copy()
         if lesson["kind"] == "practices":
@@ -296,7 +314,8 @@ def prepare(data):
         hw = homework.get((lesson["course"], lesson.get("homework")))
         if hw:
             buttons += f'\n<a href="{escape(hw["url"], quote=True)}">Домашнее задание</a>'
-        body = f'[ФП {lesson["course"][-1]} · осень {data["year"]}](../../index.qmd)\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>'
+        body = lesson_navigation(lesson, data["lessons"])
+        body += f'\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>'
         if note := lesson.get("recording_note"):
             body += f"\n\n{note}"
         if lecture := lesson.get("lecture"):
@@ -316,26 +335,21 @@ def prepare(data):
             body += "\n\nВ README домашнего задания описано, как настроить окружение и запустить проверку."
             if hw.get("visibility") == "private":
                 body += " Для этого задания нужен доступ к закрытому репозиторию курса в GitHub."
-        siblings = [x for x in data["lessons"] if x["course"] == lesson["course"] and x["kind"] == lesson["kind"]]
-        position = siblings.index(lesson)
-        links = []
-        for index, direction in [(position - 1, "← Предыдущее занятие"), (position + 1, "Следующее занятие →")]:
-            if 0 <= index < len(siblings):
-                sibling = siblings[index]
-                links.append(f'[{direction}: {sibling["title"]}](../{sibling["id"]}/index.qmd)')
-        body += "\n\n" + " · ".join(links)
         write_page(project, path + "/index.qmd", title, body)
     for course in ["fp1", "fp2"]:
         selected = [x for x in data["lessons"] if x["course"] == course]
-        body = "По названию темы откроются все материалы занятия. Слайды лекции и запись можно открыть прямо из списка."
+        body = ""
+        if course == "fp1":
+            services = " ".join(f'[{label}]({url})' for label, url in fp1_services(data["year"]).items())
+            body += f'::: {{.material-links .course-services}}\n{services}\n:::\n\n'
+        topic = "практику" if course == "fp1" else "лекцию"
+        body += f"Выберите {topic}, чтобы открыть слайды, запись и задания."
         body += f'\n\n[Все записи курса на Google Диске]({data["recording_folders"][course]})'
         if course == "fp1":
             body += " · [Вопросы к экзамену (PDF)](https://cs-uni.ru/images/7/74/QExamITMO2026.pdf)"
         for kind, title in KINDS.items():
             group = [x for x in selected if x["kind"] == kind]
             if group:
-                if kind == "practices":
-                    title = "Лекции и практики"
                 body += f"\n\n## {title}\n\n" + list_lessons(group)
         if course == "fp2" and data["notes"]:
             body += "\n\n## Конспект\n\n" + "\n".join(f'- [{item["title"]}](/{data["year"]}/fp2/notes/{item["file"]}) — {item["description"]}' for item in data["notes"])
@@ -411,16 +425,26 @@ def check_live(data):
     provenance = integrity(data)
     base = "https://fpcourse-materials.github.io/"
     pages = {"": "Функциональное программирование"}
-    required = {"": {"https://students.carrotcake.ru/", f'https://cs-uni.ru/index.php?title=ФП_5SE_осень_{data["year"]}'}}
+    fp1 = f'{data["year"]}/fp1/'
+    services = {unquote(url) for url in fp1_services(data["year"]).values()}
+    required = {f'{data["year"]}/{course}/': {url} for course, url in data["recording_folders"].items()}
+    required[fp1].update(services)
+    forbidden = {"": services, f'{data["year"]}/fp2/': services.copy(), fp1: set()}
+    previous = {}
     for lesson in data["lessons"]:
         course = f'{data["year"]}/{lesson["course"]}/'
         path = lesson_path(lesson, data["year"]) + "/"
         pages[course] = f'ФП {lesson["course"][-1]}'
         pages[path] = lesson["title"]
-        if lesson["kind"] != "sessions":
-            href = lesson["lecture"]["url"] if "lecture" in lesson else base + path + lesson["id"] + "-publish.html"
-            required[path] = {href} | {video["url"] for video in lesson.get("recordings", [])}
-            required.setdefault(course, {data["recording_folders"][lesson["course"]]}).update(required[path])
+        href = lesson["lecture"]["url"] if "lecture" in lesson else base + path + lesson["id"] + "-publish.html"
+        required[path] = {href} | {video["url"] for video in lesson.get("recordings", [])}
+        forbidden[course].update(required[path])
+        required[course].add(base + path)
+        required[path].add(base + course)
+        if course in previous:
+            required[path].add(base + previous[course])
+            required[previous[course]].add(base + path)
+        previous[course] = path
     for path, expected in pages.items():
         with urlopen(base + path, timeout=30) as response:
             body = response.read().decode()
@@ -428,9 +452,12 @@ def check_live(data):
                 raise ValueError(f"Unexpected deployed page: {path}")
             page = Links()
             page.feed(body)
-            missing = required.get(path, set()) - {unquote(urljoin(base + path, link)) for link in page.links}
+            links = {unquote(urljoin(base + path, link)) for link in page.links}
+            missing = required.get(path, set()) - links
             if missing:
                 raise ValueError(f"Missing deployed links on /{path}: {missing}")
+            if unexpected := forbidden.get(path, set()) & links:
+                raise ValueError(f"Unexpected deployed links on /{path}: {unexpected}")
     with urlopen(base + "search.json", timeout=30) as response:
         index = json.load(response)
         for lesson in data["lessons"]:
@@ -449,7 +476,7 @@ def check_live(data):
             if hashlib.sha256(response.read()).hexdigest() != provenance["files"][relative]["sha256"]:
                 raise ValueError(f"Deployed file differs: {relative}")
     selected = {lesson_path(lesson, data["year"]) for lesson in data["lessons"]} | set(provenance["files"])
-    for removed in ["archive/", "materials/fp2/2026/notes/fp2.pdf", "materials/archive/fp1/2025/mse2025-fp1-slides-01-handout.pdf", "fp1/2026/practices/p05/", "fp2/2026/lectures/l03/", f'{data["year"]}/fp1/practices/p05/', f'{data["year"]}/fp1/sessions/s01/', f'{data["year"]}/fp2/lectures/l03/', f'{data["year"]}/fp2/notes/fp2.pdf', f'{data["year"]}/fp2/notes/fp2-ch1-3.1.4.pdf']:
+    for removed in ["archive/", "materials/fp2/2026/notes/fp2.pdf", "materials/archive/fp1/2025/mse2025-fp1-slides-01-handout.pdf", "fp1/2026/practices/p05/", "fp2/2026/lectures/l03/", f'{fp1}sessions/s01/', f'{fp1}sessions/s01/s01-publish.html', f'{fp1}sessions/s01/s01-publish.pdf', f'{data["year"]}/fp2/notes/fp2.pdf', f'{data["year"]}/fp2/notes/fp2-ch1-3.1.4.pdf']:
         if removed.rstrip("/") in selected:
             continue
         try:

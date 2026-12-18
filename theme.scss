@@ -28,12 +28,25 @@ h1, h2, h3 { letter-spacing: -.025em; }
 .material-links a:hover, .material-links a:focus-visible { border-color: $primary; text-decoration: underline; }
 .course-services { margin-bottom: .75rem; }
 .lesson-list { list-style: none; padding-left: 0; margin-top: 1rem; }
-.lesson-list li { border-top: 1px solid #dce4da; padding: 1rem 0; }
-.lesson-list a { font-weight: 600; text-decoration: none; }
+.lesson-list li + li { border-top: 1px solid #dce4da; }
+.lesson-list a { display: block; position: relative; padding: 1rem 2rem 1rem 0; text-decoration: none; }
+.lesson-list a::after { content: "→"; position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); font-size: 1.25rem; }
+.lesson-list span { font-weight: 650; }
 .lesson-list small { display: block; color: #63786b; margin-top: .35rem; }
-.lesson-actions { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; margin-top: .55rem; }
-.lesson-actions a { font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
-.lesson-list a:hover, .lesson-list a:focus-visible { text-decoration: underline; }
+.lesson-list a:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: .18em; }
+.lesson-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .6rem; margin: 1.25rem 0; }
+.lesson-nav a { padding: .65rem .9rem; font-weight: 600; text-decoration: none; text-align: center; border-radius: 8px; }
+.lesson-nav .prev-lesson, .lesson-nav .next-lesson { background: $primary; color: white; }
+.lesson-nav .prev-lesson { grid-column: 1; justify-self: start; }
+.lesson-nav .all-lessons { grid-column: 2; border: 1px solid #cfdccc; background: white; }
+.lesson-nav .next-lesson { grid-column: 3; justify-self: end; }
+.lesson-nav a:is(:hover, :focus-visible) { text-decoration: underline; }
+@media (max-width: 760px) {
+  .lesson-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .lesson-nav a { flex: 1; padding-inline: .2rem; font-size: .91rem; }
+  .lesson-nav .all-lessons { order: 1; flex-basis: 100%; }
+  .lesson-nav span { display: none; }
+}
 .note { color: #63786b; font-size: .95rem; }
 footer { border-top: 1px solid #dce4da; }
 @media (max-width: 650px) {

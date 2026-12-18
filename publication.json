@@ -639,30 +639,6 @@
         "working_tree_modified": true
       }
     },
-    "2026/fp1/sessions/s01/s01-publish.html": {
-      "source": "slides",
-      "export": "out/fp1/s01/s01-publish.html",
-      "sha256": "ec6a7094d7ff6d293dd7d8d6f0969c67710a72fab16819c5f1d0ad742dbf792c",
-      "bytes": 5213473,
-      "source_version": {
-        "repository": "https://github.com/fpcourse-materials/slides",
-        "revision": "51510ed0c57f53d9356b99b6e82e5cf0c8de38bd",
-        "working_tree_sha256": "7700c4c3abc0e90292c0797d537012a55ad139ae67ee1fd4419bc95e7be3f7e1",
-        "working_tree_modified": true
-      }
-    },
-    "2026/fp1/sessions/s01/s01-publish.pdf": {
-      "source": "slides",
-      "export": "out/fp1/s01/s01-publish.pdf",
-      "sha256": "589e65def339753d89049128760cf35864b36fe3ba3a230ed3c21f68d63337c1",
-      "bytes": 66897,
-      "source_version": {
-        "repository": "https://github.com/fpcourse-materials/slides",
-        "revision": "51510ed0c57f53d9356b99b6e82e5cf0c8de38bd",
-        "working_tree_sha256": "7700c4c3abc0e90292c0797d537012a55ad139ae67ee1fd4419bc95e7be3f7e1",
-        "working_tree_modified": true
-      }
-    },
     "2026/fp2/lectures/l01/l01-publish.html": {
       "source": "slides",
       "export": "out/fp2/l01/l01-publish.html",
@@ -927,5 +903,6 @@
         "working_tree_modified": false
       }
     }
-  }
+  },
+  "catalog_updated_at": "2026-12-18T12:39:16.974681+00:00"
 }
