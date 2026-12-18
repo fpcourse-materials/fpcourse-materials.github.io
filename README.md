@@ -6,6 +6,8 @@ URLs start with the year and course, e.g. `/2026/fp1/` and `/2026/fp2/`. Lesson 
 
 The homepage links to the semester wiki and CarrotCake. Course indexes and topic pages link directly to the lecture slides. FP1 uses the original PDF URLs from the wiki, with optional code and lecture text links on each topic page. FP2 uses the local HTML presentations. To inspect the titles and properties of locally downloaded wiki PDFs, run `make lecture-check LECTURES=out/wiki`. These copies stay outside the published site.
 
+Course indexes link to the shared Google Drive folders in `recording_folders`. Each lesson lists its `recordings` in viewing order, or has a `recording_note` if no playable video exists. Prefer the merged board and screen recording. When separate camera angles are available, use the version showing the slides with the classroom inset. Preserve both parts of a split session. For a recording covering two topics, link the second topic at the start of its segment using `?t=SECONDS`. The site stores links only.
+
 Topic pages have a homework button next to their slide and PDF buttons when a student template is configured in the catalog. Homework IDs are scoped by course, so FP1 and FP2 assignments with the same number remain distinct. P1–P13 and L1–L6 link to public student templates.
 
 ## Build and preview

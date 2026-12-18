@@ -31,7 +31,8 @@ h1, h2, h3 { letter-spacing: -.025em; }
 .lesson-list li { border-top: 1px solid #dce4da; padding: 1rem 0; }
 .lesson-list a { font-weight: 600; text-decoration: none; }
 .lesson-list small { display: block; color: #63786b; margin-top: .35rem; }
-.lesson-list .lecture-link { display: inline-block; margin-top: .55rem; font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; margin-top: .55rem; }
+.lesson-actions a { font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
 .lesson-list a:hover, .lesson-list a:focus-visible { text-decoration: underline; }
 .note { color: #63786b; font-size: .95rem; }
 footer { border-top: 1px solid #dce4da; }

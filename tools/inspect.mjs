@@ -46,10 +46,17 @@ try {
   const deck = await browser.newPage();
   const origin = `http://127.0.0.1:${port}`;
   const lectureURL = lesson => lesson.lecture?.url ?? `${origin}${lessonPath(lesson)}${lesson.id}-publish.html`;
+  async function checkRecordings(selector, lessons) {
+    const actual = await deck.locator(`${selector} a.recording-link`).evaluateAll(links => links.map(a => [a.textContent, a.href]));
+    const expected = lessons.flatMap(lesson => (lesson.recordings || []).map(video => [video.label, video.url]));
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) errors.push(`${deck.url()}: incorrect recording links or order`);
+  }
   deck.on('pageerror', err => errors.push(`${deck.url()}: ${err.message}`));
   // Each topic has the homework for its own course; indexes contain no homework list.
   for (const lesson of catalog.lessons) {
     await deck.goto(origin + lessonPath(lesson));
+    await checkRecordings('.material-links', [lesson]);
+    if (lesson.recording_note && !(await deck.locator('main').innerText()).includes(lesson.recording_note)) errors.push(`${lesson.id}: missing recording notice`);
     if (lesson.kind !== 'sessions') {
       const link = deck.locator('.material-links a.lecture-link');
       if (await link.count() !== 1 || !await link.evaluate((a, url) => a.href === url && !a.hasAttribute('download') && !a.target, lectureURL(lesson))) errors.push(`${lesson.id}: missing direct lecture link`);
@@ -68,6 +75,8 @@ try {
     const links = await deck.locator('.lesson-list .lecture-link').evaluateAll(nodes => nodes.map(a => a.href));
     const expected = catalog.lessons.filter(x => x.course === course && x.kind !== 'sessions').map(lectureURL);
     if (links.join() !== expected.join()) errors.push(`${course}: incorrect lecture links in course index`);
+    await checkRecordings('.lesson-list', catalog.lessons.filter(x => x.course === course));
+    if (await deck.locator(`a[href="${catalog.recording_folders[course]}"]`).count() !== 1) errors.push(`${course}: missing recording folder`);
   }
   for (const lesson of catalog.lessons) {
     console.log(`Checking slide navigation for ${lesson.course}/${lesson.id}`);

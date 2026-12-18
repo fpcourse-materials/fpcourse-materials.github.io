@@ -25,6 +25,9 @@ def catalog():
         raise ValueError("Unsupported catalog version")
     if not re.fullmatch(r"\d{4}", data["year"]):
         raise ValueError("Invalid publication year")
+    for course in ("fp1", "fp2"):
+        if not re.fullmatch(r"https://drive\.google\.com/drive/folders/[\w-]+", data["recording_folders"][course]):
+            raise ValueError(f"Invalid recording folder for {course}")
     seen = set()
     for lesson in data["lessons"]:
         key = (lesson["course"], lesson["id"])
@@ -33,6 +36,12 @@ def catalog():
         seen.add(key)
         if not lesson["formats"] or set(lesson["formats"]) - FORMATS.keys():
             raise ValueError(f"Invalid publication formats: {key}")
+        recordings = lesson.get("recordings", [])
+        if lesson["kind"] != "sessions" and bool(recordings) == bool(lesson.get("recording_note")):
+            raise ValueError(f"Provide either recordings or an availability note for {key}")
+        for video in recordings:
+            if not video["label"] or not re.fullmatch(r"https://drive\.google\.com/file/d/[\w-]+/view(?:\?t=\d+)?", video["url"]):
+                raise ValueError(f"Invalid recording for {key}")
         if lesson["course"] == "fp1" and lesson["kind"] == "practices":
             lecture = lesson["lecture"]
             if not lecture["title"] or not re.fullmatch(r"https://cs-uni\.ru/images/[\w/]+\.pdf", lecture["url"]):
@@ -225,12 +234,21 @@ def lecture_link(lesson, path):
     return f'<a class="lecture-link no-external" href="{escape(href)}" aria-label="{label} — {title}">{label}</a>'
 
 
+def recording_links(lesson):
+    return "\n".join(
+        f'<a class="recording-link no-external" href="{escape(video["url"])}" aria-label="{escape(video["label"])} — {escape(lesson["title"])}">{escape(video["label"])}</a>'
+        for video in lesson.get("recordings", [])
+    )
+
+
 def list_lessons(lessons):
     items = []
     for lesson in lessons:
         path = f'{lesson["kind"]}/{lesson["id"]}'
         label = f'{lesson["id"].upper()} · {lesson["title"]}'
-        items.append(f'<li><a href="{path}/">{escape(label)}</a><small>{escape(lesson["description"])}</small>{lecture_link(lesson, path)}</li>')
+        links = lecture_link(lesson, path) + recording_links(lesson)
+        actions = f'<div class="lesson-actions">{links}</div>' if links else ""
+        items.append(f'<li><a href="{path}/">{escape(label)}</a><small>{escape(lesson["description"])}</small>{actions}</li>')
     return '<ul class="lesson-list">\n' + "\n".join(items) + "\n</ul>"
 
 
@@ -273,10 +291,14 @@ def prepare(data):
             else f'<a class="no-external" href="/{path}/{lesson["id"]}-{fmt}">{labels[fmt]}</a>'
             for fmt in lesson["formats"]
         )
+        if lesson.get("recordings"):
+            buttons += "\n" + recording_links(lesson)
         hw = homework.get((lesson["course"], lesson.get("homework")))
         if hw:
             buttons += f'\n<a href="{escape(hw["url"], quote=True)}">Домашнее задание</a>'
         body = f'[ФП {lesson["course"][-1]} · осень {data["year"]}](../../index.qmd)\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>'
+        if note := lesson.get("recording_note"):
+            body += f"\n\n{note}"
         if lecture := lesson.get("lecture"):
             resources = [lecture_link(lesson, "/" + path)]
             for field, name in [("code", "Код со слайдов (.hs)"), ("text", "Текст лекции (PDF)")]:
@@ -305,9 +327,10 @@ def prepare(data):
         write_page(project, path + "/index.qmd", title, body)
     for course in ["fp1", "fp2"]:
         selected = [x for x in data["lessons"] if x["course"] == course]
-        body = "Выберите тему, чтобы открыть все материалы занятия, или сразу перейдите к слайдам лекции."
+        body = "По названию темы откроются все материалы занятия. Слайды лекции и запись можно открыть прямо из списка."
+        body += f'\n\n[Все записи курса на Google Диске]({data["recording_folders"][course]})'
         if course == "fp1":
-            body += "\n\n[Вопросы к экзамену (PDF)](https://cs-uni.ru/images/7/74/QExamITMO2026.pdf)"
+            body += " · [Вопросы к экзамену (PDF)](https://cs-uni.ru/images/7/74/QExamITMO2026.pdf)"
         for kind, title in KINDS.items():
             group = [x for x in selected if x["kind"] == kind]
             if group:
@@ -396,8 +419,8 @@ def check_live(data):
         pages[path] = lesson["title"]
         if lesson["kind"] != "sessions":
             href = lesson["lecture"]["url"] if "lecture" in lesson else base + path + lesson["id"] + "-publish.html"
-            required.setdefault(course, set()).add(href)
-            required[path] = {href}
+            required[path] = {href} | {video["url"] for video in lesson.get("recordings", [])}
+            required.setdefault(course, {data["recording_folders"][lesson["course"]]}).update(required[path])
     for path, expected in pages.items():
         with urlopen(base + path, timeout=30) as response:
             body = response.read().decode()
@@ -435,7 +458,7 @@ def check_live(data):
         except HTTPError as error:
             if error.code != 404:
                 raise
-    print("Live pages, course services, lecture links, search, selected downloads and removed-material 404s verified")
+    print("Live pages, course services, lecture and recording links, search, selected downloads and removed-material 404s verified")
 
 
 def main():
