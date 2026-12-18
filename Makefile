@@ -12,6 +12,7 @@
 # make deploy-status show the latest GitHub Pages workflow runs
 # make deploy-wait RUN_ID=... wait for a selected deployment to finish
 # make publish MSG="…" verify, commit the publication, and push to GitHub Pages
+# make lecture-check  inspect the first page and PDF properties of FP1 lectures
 .DEFAULT_GOAL := build
 QUARTO ?= quarto
 PYTHON ?= python3
@@ -31,7 +32,15 @@ SITE_CACHE ?= /tmp/fpcourse-site-cache
 export XDG_CACHE_HOME := $(SITE_CACHE)
 .PHONY: help import import-notes fix-navigation sync-catalog prepare build check verify preview screenshots clean live-check deploy-status deploy-wait
 help:
-	@sed -n '1,14p' Makefile | sed 's/^# //'
+	@sed -n '1,15p' Makefile | sed 's/^# //'
+.PHONY: lecture-check
+LECTURES ?= out/wiki
+lecture-check:
+	@for file in "$(LECTURES)"/*.pdf; do \
+	  echo "$$file"; \
+	  pdfinfo "$$file" | grep -E '^(Pages|JavaScript|Encrypted):'; \
+	  pdftotext -f 1 -l 1 "$$file" - | head -n 8; \
+	done
 import:
 	$(PYTHON) tools/site.py import --slides "$(SLIDES)" --docs "$(DOCS)" $(if $(COURSE),--course "$(COURSE)") $(if $(LESSON),--lesson "$(LESSON)")
 import-notes:

@@ -2,9 +2,11 @@
 
 Organization website: https://fpcourse-materials.github.io/. The portal uses Quarto and GitHub Pages, with Russian course pages, full-text search of the portal, and downloadable teaching materials.
 
-URLs start with the year and course: `/2026/fp1/` and `/2026/fp2/`. Lesson pages and downloads share a directory, for example `/2026/fp1/practices/p04/` and `/2026/fp1/practices/p04/p04-publish.pdf`. The current publication includes FP1 practices P1–P13, FP2 lectures L1–L3 and L6, and the student FP2 notes with chapters 1–6, through “Продолжения (continuations)”. The 2025 archive and later chapters of the FP2 notes are excluded.
+URLs start with the year and course, e.g. `/2026/fp1/` and `/2026/fp2/`. Lesson pages and downloads share a directory, for example `/2026/fp1/practices/p04/` and `/2026/fp1/practices/p04/p04-publish.pdf`. The current publication includes FP1 practices P1–P13, the S1 reference sheet, FP2 lectures L1–L7, and chapters 1–6 of the student FP2 notes. The 2025 archive and later chapters of the FP2 notes are excluded.
 
-Topic pages have a homework button next to their slide and PDF buttons when a student template is configured in the catalog. Homework IDs are scoped by course, so FP1 and FP2 assignments with the same number remain distinct. P4 links to the existing private student template and states that GitHub access is required. P5–P13 link to their public FP1 homework templates. FP2 lectures L1–L3 and L6 link to their student homework repositories.
+The homepage links to the semester wiki and CarrotCake. Course indexes and topic pages link directly to the lecture slides. FP1 uses the original PDF URLs from the wiki, with optional code and lecture text links on each topic page. FP2 uses the local HTML presentations. To inspect the titles and properties of locally downloaded wiki PDFs, run `make lecture-check LECTURES=out/wiki`. These copies stay outside the published site.
+
+Topic pages have a homework button next to their slide and PDF buttons when a student template is configured in the catalog. Homework IDs are scoped by course, so FP1 and FP2 assignments with the same number remain distinct. P1–P13 and L1–L6 link to public student templates.
 
 ## Build and preview
 

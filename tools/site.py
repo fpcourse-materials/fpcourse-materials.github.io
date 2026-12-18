@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
@@ -33,6 +33,10 @@ def catalog():
         seen.add(key)
         if not lesson["formats"] or set(lesson["formats"]) - FORMATS.keys():
             raise ValueError(f"Invalid publication formats: {key}")
+        if lesson["course"] == "fp1" and lesson["kind"] == "practices":
+            lecture = lesson["lecture"]
+            if not lecture["title"] or not re.fullmatch(r"https://cs-uni\.ru/images/[\w/]+\.pdf", lecture["url"]):
+                raise ValueError(f"Invalid lecture for {key}")
     for item in data["notes"]:
         for filename in item.get("files", [item.get("file")]):
             if not filename or Path(filename).name != filename or not filename.endswith(".pdf"):
@@ -208,12 +212,25 @@ def lesson_path(lesson, year):
     return f'{year}/{lesson["course"]}/{lesson["kind"]}/{lesson["id"]}'
 
 
-def list_lessons(lessons, prefix=""):
+def lecture_link(lesson, path):
+    if lesson["kind"] == "practices":
+        href = lesson["lecture"]["url"]
+        label = "Слайды лекции (PDF)"
+    elif lesson["kind"] == "lectures":
+        href = f'{path}/{lesson["id"]}-publish.html'
+        label = "Слайды лекции"
+    else:
+        return ""
+    title = escape(lesson.get("lecture", lesson)["title"])
+    return f'<a class="lecture-link no-external" href="{escape(href)}" aria-label="{label} — {title}">{label}</a>'
+
+
+def list_lessons(lessons):
     items = []
     for lesson in lessons:
-        path = f'{prefix}{lesson["kind"]}/{lesson["id"]}/'
+        path = f'{lesson["kind"]}/{lesson["id"]}'
         label = f'{lesson["id"].upper()} · {lesson["title"]}'
-        items.append(f'<li><a href="{escape(path)}">{escape(label)}</a><small>{escape(lesson["description"])}</small></li>')
+        items.append(f'<li><a href="{path}/">{escape(label)}</a><small>{escape(lesson["description"])}</small>{lecture_link(lesson, path)}</li>')
     return '<ul class="lesson-list">\n' + "\n".join(items) + "\n</ul>"
 
 
@@ -247,17 +264,34 @@ def prepare(data):
         path = lesson_path(lesson, data["year"])
         label = "Практика" if lesson["kind"] == "practices" else "Лекция" if lesson["kind"] == "lectures" else "Справочник"
         title = f'{label} {int(lesson["id"][1:])}. {lesson["title"]}'
-        buttons = "\n".join(f'<a class="no-external" href="/{path}/{lesson["id"]}-{fmt}">{FORMATS[fmt]}</a>' for fmt in lesson["formats"])
+        labels = FORMATS.copy()
+        if lesson["kind"] == "practices":
+            labels["publish.html"] = "Слайды практики"
+            labels["publish.pdf"] = "Практика в PDF"
+        buttons = "\n".join(
+            lecture_link(lesson, "/" + path) if fmt == "publish.html" and lesson["kind"] == "lectures"
+            else f'<a class="no-external" href="/{path}/{lesson["id"]}-{fmt}">{labels[fmt]}</a>'
+            for fmt in lesson["formats"]
+        )
         hw = homework.get((lesson["course"], lesson.get("homework")))
         if hw:
             buttons += f'\n<a href="{escape(hw["url"], quote=True)}">Домашнее задание</a>'
-        body = f'[ФП {lesson["course"][-1]} · осень 2026](../../index.qmd)\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>\n\n## Перед занятием\n\n{lesson["prerequisites"]}\n\n## Самостоятельная работа\n\nОткройте версию «По шагам» и попробуйте ответить на вопрос или решить задачу до следующего клика. Обычная версия слайдов и PDF подходят для повторения.'
+        body = f'[ФП {lesson["course"][-1]} · осень {data["year"]}](../../index.qmd)\n\n{lesson["description"]}\n\n<div class="material-links">\n{buttons}\n</div>'
+        if lecture := lesson.get("lecture"):
+            resources = [lecture_link(lesson, "/" + path)]
+            for field, name in [("code", "Код со слайдов (.hs)"), ("text", "Текст лекции (PDF)")]:
+                if field in lecture:
+                    resources.append(f'<a href="{escape(lecture[field])}">{name}</a>')
+            body += f'\n\n## Лекция {int(lesson["id"][1:])}. {lecture["title"]}\n\nДенис Николаевич Москвин\n\n<div class="material-links">\n' + "\n".join(resources) + "\n</div>"
+        body += f'\n\n## Перед занятием\n\n{lesson["prerequisites"]}'
+        if "publish-pauses.html" in lesson["formats"]:
+            body += "\n\n## Самостоятельная работа\n\nОткройте версию «По шагам» и попробуйте ответить на вопрос или решить задачу до следующего клика. Обычная версия слайдов и PDF подходят для повторения."
         if "paper.pdf" in lesson["formats"]:
             body += "\n\nЛисток упражнений — один двусторонний лист A4 с условиями и местом для записей."
             if lesson.get("worksheet_note"):
                 body += " " + lesson["worksheet_note"]
         if hw:
-            body += "\n\nУсловия домашнего задания и инструкции по работе находятся в README по кнопке «Домашнее задание»."
+            body += "\n\nВ README домашнего задания описано, как настроить окружение и запустить проверку."
             if hw.get("visibility") == "private":
                 body += " Для этого задания нужен доступ к закрытому репозиторию курса в GitHub."
         siblings = [x for x in data["lessons"] if x["course"] == lesson["course"] and x["kind"] == lesson["kind"]]
@@ -271,10 +305,14 @@ def prepare(data):
         write_page(project, path + "/index.qmd", title, body)
     for course in ["fp1", "fp2"]:
         selected = [x for x in data["lessons"] if x["course"] == course]
-        body = "Слайды и PDF к занятиям. Версия «По шагам» раскрывает примеры и решения по клику."
+        body = "Выберите тему, чтобы открыть все материалы занятия, или сразу перейдите к слайдам лекции."
+        if course == "fp1":
+            body += "\n\n[Вопросы к экзамену (PDF)](https://cs-uni.ru/images/7/74/QExamITMO2026.pdf)"
         for kind, title in KINDS.items():
             group = [x for x in selected if x["kind"] == kind]
             if group:
+                if kind == "practices":
+                    title = "Лекции и практики"
                 body += f"\n\n## {title}\n\n" + list_lessons(group)
         if course == "fp2" and data["notes"]:
             body += "\n\n## Конспект\n\n" + "\n".join(f'- [{item["title"]}](/{data["year"]}/fp2/notes/{item["file"]}) — {item["description"]}' for item in data["notes"])
@@ -349,11 +387,27 @@ def check(data):
 def check_live(data):
     provenance = integrity(data)
     base = "https://fpcourse-materials.github.io/"
-    for path, expected in [("", "Функциональное программирование")] + [(lesson_path(lesson, data["year"]) + "/", lesson["title"]) for lesson in data["lessons"]]:
+    pages = {"": "Функциональное программирование"}
+    required = {"": {"https://students.carrotcake.ru/", f'https://cs-uni.ru/index.php?title=ФП_5SE_осень_{data["year"]}'}}
+    for lesson in data["lessons"]:
+        course = f'{data["year"]}/{lesson["course"]}/'
+        path = lesson_path(lesson, data["year"]) + "/"
+        pages[course] = f'ФП {lesson["course"][-1]}'
+        pages[path] = lesson["title"]
+        if lesson["kind"] != "sessions":
+            href = lesson["lecture"]["url"] if "lecture" in lesson else base + path + lesson["id"] + "-publish.html"
+            required.setdefault(course, set()).add(href)
+            required[path] = {href}
+    for path, expected in pages.items():
         with urlopen(base + path, timeout=30) as response:
             body = response.read().decode()
             if response.status != 200 or expected not in body:
                 raise ValueError(f"Unexpected deployed page: {path}")
+            page = Links()
+            page.feed(body)
+            missing = required.get(path, set()) - {unquote(urljoin(base + path, link)) for link in page.links}
+            if missing:
+                raise ValueError(f"Missing deployed links on /{path}: {missing}")
     with urlopen(base + "search.json", timeout=30) as response:
         index = json.load(response)
         for lesson in data["lessons"]:
@@ -381,7 +435,7 @@ def check_live(data):
         except HTTPError as error:
             if error.code != 404:
                 raise
-    print("Live year-first pages, search, selected downloads and removed-material 404s verified")
+    print("Live pages, course services, lecture links, search, selected downloads and removed-material 404s verified")
 
 
 def main():

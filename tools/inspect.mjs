@@ -17,7 +17,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium' });
   const errors = [];
   const catalog = JSON.parse(readFileSync('materials.json', 'utf8'));
-  const practice = catalog.lessons.filter(x => x.course === 'fp1').at(-1);
+  const practice = catalog.lessons.filter(x => x.kind === 'practices').at(-1);
   const lessonPath = lesson => `/${catalog.year}/${lesson.course}/${lesson.kind}/${lesson.id}/`;
   const pages = ['/', `/${catalog.year}/`, `/${catalog.year}/fp1/`, lessonPath(practice), `/${catalog.year}/fp2/`, lessonPath(catalog.lessons.at(-1))];
   const homework = new Map(catalog.homework.map(item => [`${item.course}/${item.id}`, item]));
@@ -27,6 +27,10 @@ try {
     page.on('response', res => { if (res.status() >= 400) errors.push(`${res.status()} ${res.url()}`); });
     for (let index = 0; index < pages.length; index++) {
       await page.goto(`http://127.0.0.1:${port}${pages[index]}`, { waitUntil: 'networkidle' });
+      if (index === 0) {
+        const services = await page.locator('.course-services a').evaluateAll(links => links.map(a => decodeURI(a.href)));
+        if (!services.includes('https://cs-uni.ru/index.php?title=ФП_5SE_осень_2026') || !services.includes('https://students.carrotcake.ru/')) errors.push(`${name}: missing course links`);
+      }
       if (await page.locator('h1').count() !== 1) errors.push(`${name} ${pages[index]}: expected one main heading`);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) errors.push(`${name} ${pages[index]}: horizontal overflow`);
       await page.screenshot({ path: `out/screenshots/${name}-${index}.png`, fullPage: true });
@@ -40,9 +44,16 @@ try {
     await page.close();
   }
   const deck = await browser.newPage();
+  const origin = `http://127.0.0.1:${port}`;
+  const lectureURL = lesson => lesson.lecture?.url ?? `${origin}${lessonPath(lesson)}${lesson.id}-publish.html`;
+  deck.on('pageerror', err => errors.push(`${deck.url()}: ${err.message}`));
   // Each topic has the homework for its own course; indexes contain no homework list.
   for (const lesson of catalog.lessons) {
-    await deck.goto(`http://127.0.0.1:${port}${lessonPath(lesson)}`, { waitUntil: 'networkidle' });
+    await deck.goto(origin + lessonPath(lesson));
+    if (lesson.kind !== 'sessions') {
+      const link = deck.locator('.material-links a.lecture-link');
+      if (await link.count() !== 1 || !await link.evaluate((a, url) => a.href === url && !a.hasAttribute('download') && !a.target, lectureURL(lesson))) errors.push(`${lesson.id}: missing direct lecture link`);
+    }
     const hw = homework.get(`${lesson.course}/${lesson.homework}`);
     const button = deck.locator('.material-links a').filter({ hasText: 'Домашнее задание' });
     if (!lesson.homework) {
@@ -54,16 +65,22 @@ try {
   for (const course of ['fp1', 'fp2']) {
     await deck.goto(`http://127.0.0.1:${port}/${catalog.year}/${course}/`, { waitUntil: 'networkidle' });
     if (await deck.locator('a[href^="https://github.com/fpcourse-students/"]').count()) errors.push(`${course}: homework links should be on topic pages`);
+    const links = await deck.locator('.lesson-list .lecture-link').evaluateAll(nodes => nodes.map(a => a.href));
+    const expected = catalog.lessons.filter(x => x.course === course && x.kind !== 'sessions').map(lectureURL);
+    if (links.join() !== expected.join()) errors.push(`${course}: incorrect lecture links in course index`);
   }
-  for (const lesson of [practice, ...catalog.lessons.filter(x => x.course === 'fp2')]) {
-    for (const mode of ['publish', 'publish-pauses']) {
+  for (const lesson of catalog.lessons) {
+    console.log(`Checking slide navigation for ${lesson.course}/${lesson.id}`);
+    for (const mode of lesson.formats.filter(x => x.endsWith('.html')).map(x => x.slice(0, -5))) {
       const topic = `http://127.0.0.1:${port}${lessonPath(lesson)}`;
       const slideURL = `${topic}${lesson.id}-${mode}.html`;
-      await deck.goto(topic, { waitUntil: 'networkidle' });
+      await deck.goto(topic);
       await deck.locator(`.material-links a[href$="${lesson.id}-${mode}.html"]`).click();
-      await deck.waitForFunction(() => window.Reveal?.isReady());
+      await deck.waitForFunction(() => window.Reveal?.isReady(), undefined, { timeout: 15000 })
+        .catch(err => { throw new Error(`${slideURL} (opened ${deck.url()}): ${err.message}\n${errors.join('\n')}`); });
       if (await deck.locator('aside.notes').count()) errors.push(`${mode}: speaker notes present`);
       if (await deck.locator('.math').count() && await deck.locator('.math:not(:has(.katex))').count()) errors.push(`${lesson.course}/${lesson.id}/${mode}: unrendered math`);
+      if (lesson.kind === 'sessions') continue;
       await deck.evaluate(() => Reveal.slide(1));
       const before = await deck.evaluate(() => JSON.stringify(Reveal.getIndices()));
       await deck.keyboard.press('ArrowRight');
@@ -78,7 +95,7 @@ try {
         if (result.prevented || result.moved) errors.push(`${mode}: Reveal intercepts Alt+${key}`);
       }
       // Slide changes replace the hash; browser Back returns to the topic page.
-      await deck.goBack({ waitUntil: 'networkidle' });
+      await deck.goBack({ waitUntil: 'load' });
       if (deck.url() !== topic) errors.push(`${mode}: browser Back did not return to the topic`);
       await deck.goForward({ waitUntil: 'load' });
       if (!deck.url().startsWith(slideURL)) errors.push(`${mode}: browser Forward did not reopen slides`);
