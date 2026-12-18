@@ -248,8 +248,8 @@ def topic_section(lesson, homework):
         items.append(link(prefix + "paper.pdf", FORMATS["paper.pdf"]))
     if homework:
         items.append(link(homework["url"], "Домашнее задание", "homework-link"))
-    notes = "".join(f'<p class="topic-note">{escape(lesson[k])}</p>'
-                    for k in ("recording_note", "worksheet_note") if lesson.get(k))
+    note = lesson.get("recording_note")
+    notes = f'<p class="topic-note">{escape(note)}</p>' if note else ""
     groups.append(resource_group("Практика" if lecture else "Лекция", items, notes))
     return (f'## Тема {number}. {lesson["title"]} {{#{key} .course-topic}}\n\n'
             f'{lesson["description"]}\n\n'
